@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>漏种牦牛 · Yak Sieve</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#103840;color:#fff7d8;font:14px system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+canvas{display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+#splash{display:grid;place-content:center;justify-items:center;background:radial-gradient(ellipse at 50% 75%,#3b847f,#102e41);letter-spacing:.28em}
+#splash svg{width:115px;animation:sway 1.8s ease-in-out infinite alternate}
+@keyframes sway{to{transform:rotate(6deg) translateY(-6px)}}
+h1{font:bold clamp(26px,3vw,45px) Songti SC,serif;letter-spacing:.15em;margin:4px 0}
+#hud{position:fixed;inset:0;pointer-events:none;background:linear-gradient(#06273655,transparent 20%,transparent 78%,#07273166)}
+header,footer{position:absolute;left:clamp(18px,3vw,56px);right:clamp(18px,3vw,56px);display:flex;justify-content:space-between;align-items:flex-start;text-shadow:0 2px 6px #103c48aa}
+header{top:max(env(safe-area-inset-top),4vh)}
+small{letter-spacing:.34em;font:600 11px Georgia;letter-spacing:.32em}
+button,#cue,#tally{color:#fff8df;background:#102f38d9;border:1px solid #ffffed4d;border-radius:28px;box-shadow:0 4px 14px #1139471f;padding:10px 19px;letter-spacing:.08em;font-size:14px}
+button{pointer-events:auto;cursor:pointer}button:hover{background:#23535a}
+footer{bottom:max(env(safe-area-inset-bottom),3.6vh);align-items:center;flex-direction:column;gap:9px;font-size:12px;letter-spacing:.09em}
+#cue{display:flex;gap:13px;align-items:center;justify-content:center;text-align:center}
+#cue b{color:#ffda82;font-weight:600}
+#tally{position:absolute;right:3vw;top:calc(max(env(safe-area-inset-top),4vh) + 54px);border-radius:14px;display:grid;gap:7px;min-width:123px;padding:12px 15px;font-size:13px;font-variant-numeric:tabular-nums}
+#tally[hidden],#tally.done i,#tally.done #knots,#tally.done #seeds{display:none}
+#tally.done{top:auto;bottom:4vh;border-radius:24px;text-align:center}
+@media(max-width:900px){#tally.done{top:80px;bottom:auto}}
+#tally i{background:#ffffff35;height:4px;overflow:hidden;border-radius:5px}
+#tally em{display:block;height:100%;background:#ffcf70}
+#knots{font-size:11px;color:#a4e8d5}
+@media(max-width:600px){#cue{font-size:13px;gap:9px;padding:9px 12px}header{top:22px}footer{font-size:11px;left:5px;right:5px}#tally{top:75px;font-size:12px}button{font-size:12px}small{font-size:9px}}
+</style>  <script type="module" crossorigin src="/yak-sieve-web/assets/index-CkFd178e.js"></script>
+</head>
+<body>
+<div id="splash" role="status">
+<svg viewBox="0 0 120 78" fill="#f8df9c"><path d="M10 6Q2 46 48 42L42 27Q21 36 10 6M110 6Q118 46 72 42L78 27Q99 36 110 6"/><path d="M30 38Q60 -16 90 38L78 64Q60 84 42 64Z" fill="#713e31"/><ellipse cx="60" cy="58" rx="19" ry="13"/><path d="M60 10L71 26L60 41L49 26Z" fill="#f15a42"/><circle cx="53" cy="57" r="3" fill="#472732"/><circle cx="67" cy="57" r="3" fill="#472732"/></svg>
+<h1>漏种牦牛</h1><p>为牦牛系上藤筐…</p>
+</div>
+<div id="hud">
+<header><div><small>Y A K　S I E V E</small><h1>漏种牦牛</h1></div><button id="reset">↺　重来</button></header>
+<div id="tally" hidden><span id="seeds"></span><i><em></em></i><span id="knots"></span><span id="land"></span></div>
+<footer><div id="cue"></div><div id="help">拖空白环绕　·　滚轮或双指拉近　·　两侧青结可分调</div></footer>
+</div>
+<!-- GAME-LOADING-BOOT:START -->
+<style data-game-loading>
+#splash{position:fixed;inset:0;z-index:2147483647;transition:opacity .32s ease}
+#splash[data-loading-state="done"]{opacity:0;pointer-events:none}
+#splash [data-loading-progress]{display:flex;align-items:center;gap:10px;width:min(240px,64vw);margin-top:12px}
+#splash [data-loading-progress][hidden]{display:none}
+#splash [data-loading-progress] progress{flex:1;height:6px;accent-color:currentColor}
+#splash [data-loading-percent]{font-style:normal;font-size:12px;letter-spacing:.04em;min-width:3em;text-align:right;font-variant-numeric:tabular-nums;opacity:.88}
+#splash [data-loading-retry]{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:16px}
+#splash [data-loading-retry][hidden]{display:none}
+#splash [data-loading-error]{margin:0;font-size:13px;opacity:.9;letter-spacing:.04em}
+#splash [data-loading-retry-btn]{appearance:none;border:1px solid currentColor;background:transparent;color:inherit;padding:7px 18px;border-radius:999px;font:inherit;font-size:13px;letter-spacing:.08em;cursor:pointer}
+#splash [data-loading-retry-btn]:hover{opacity:.82}
+@media (prefers-reduced-motion:reduce){#splash{transition:none}}
+</style>
+<script data-game-loading>
+(function(){
+  var el=document.getElementById('splash');
+  if(!el||window.__GAME_LOADING__)return;
+  el.setAttribute('data-loading-state','loading');
+  var textEl=el.querySelector('[data-loading-text]')||el.querySelector('span');
+  if(textEl)textEl.setAttribute('data-loading-text','');
+  var progWrap=el.querySelector('[data-loading-progress]');
+  if(!progWrap){
+    progWrap=document.createElement('div');
+    progWrap.setAttribute('data-loading-progress','');
+    progWrap.hidden=true;
+    progWrap.innerHTML='<progress value="0" max="1" aria-label="加载进度"></progress><em data-loading-percent></em>';
+    el.appendChild(progWrap);
+  }
+  var bar=progWrap.querySelector('progress');
+  var pct=progWrap.querySelector('[data-loading-percent]');
+  var retryWrap=el.querySelector('[data-loading-retry]');
+  if(!retryWrap){
+    retryWrap=document.createElement('div');
+    retryWrap.setAttribute('data-loading-retry','');
+    retryWrap.hidden=true;
+    retryWrap.innerHTML='<p data-loading-error></p><button type="button" data-loading-retry-btn>重新加载</button>';
+    el.appendChild(retryWrap);
+  }
+  var errEl=retryWrap.querySelector('[data-loading-error]');
+  var retryBtn=retryWrap.querySelector('[data-loading-retry-btn]');
+  if(retryBtn){retryBtn.onclick=function(){location.reload();};}
+  var state='loading';
+  var STALL_MS=45000;
+  var slowMsg='加载耗时较长，可点击重试';
+  var slowTimer=0;
+  var lastRatio=-1;
+  var lastMsg=textEl?textEl.textContent:'';
+  function clearSlow(){
+    if(slowTimer){clearTimeout(slowTimer);slowTimer=0;}
+  }
+  function hideSlow(){
+    el.removeAttribute('data-loading-slow');
+    if(errEl&&errEl.textContent===slowMsg)errEl.textContent='';
+    if(state==='loading')retryWrap.hidden=true;
+  }
+  function armSlow(){
+    clearSlow();
+    if(state!=='loading')return;
+    slowTimer=setTimeout(function(){
+      if(state!=='loading')return;
+      el.setAttribute('data-loading-slow','true');
+      if(errEl&&!errEl.textContent)errEl.textContent=slowMsg;
+      retryWrap.hidden=false;
+    },STALL_MS);
+  }
+  function bumpSlow(){
+    hideSlow();
+    armSlow();
+  }
+  armSlow();
+  function cleanup(){
+    clearSlow();
+    window.removeEventListener('error',onErr,true);
+    window.removeEventListener('unhandledrejection',onRej);
+  }
+  function fail(msg){
+    if(state==='done')return;
+    state='error';
+    cleanup();
+    el.removeAttribute('data-loading-slow');
+    el.setAttribute('data-loading-state','error');
+    if(errEl)errEl.textContent=msg||'资源加载失败，请检查网络后重试';
+    retryWrap.hidden=false;
+  }
+  function onErr(e){
+    if(state!=='loading')return;
+    var t=e&&e.target;
+    if(t&&t!==window&&(t.tagName==='SCRIPT'||(t.tagName==='LINK'&&t.rel==='stylesheet'))){
+      fail('核心资源加载失败，请检查网络后重试');
+      return;
+    }
+    if(e&&e.error){fail('游戏启动异常，请点击重新加载');}
+  }
+  function onRej(){
+    if(state!=='loading')return;
+    fail('资源初始化失败，请点击重新加载');
+  }
+  window.addEventListener('error',onErr,true);
+  window.addEventListener('unhandledrejection',onRej);
+  window.__GAME_LOADING__={
+    getState:function(){return state;},
+    setMessage:function(msg){
+      if(state!=='loading'||!msg)return;
+      var s=String(msg);
+      if(textEl)textEl.textContent=s;
+      if(s!==lastMsg){lastMsg=s;bumpSlow();}
+    },
+    setProgress:function(loaded,total,msg){
+      if(state!=='loading')return;
+      var advanced=false;
+      if(msg){
+        var s=String(msg);
+        if(textEl)textEl.textContent=s;
+        if(s!==lastMsg){lastMsg=s;lastRatio=-1;advanced=true;}
+      }
+      if(typeof total==='number'&&total>0&&typeof loaded==='number'&&loaded>=0){
+        var r=Math.max(0,Math.min(1,loaded/total));
+        progWrap.hidden=false;
+        if(bar)bar.value=r;
+        if(pct)pct.textContent=Math.round(r*100)+'%';
+        if(r>lastRatio){lastRatio=r;advanced=true;}
+      }
+      if(advanced)bumpSlow();
+    },
+    fail:fail,
+    ready:function(){
+      if(state!=='loading')return;
+      state='done';
+      cleanup();
+      var remove=function(){if(el.parentNode)el.parentNode.removeChild(el);};
+      var hide=function(){
+        el.setAttribute('data-loading-state','done');
+        el.addEventListener('transitionend',remove,{once:true});
+        setTimeout(remove,500);
+      };
+      if(typeof requestAnimationFrame==='function')requestAnimationFrame(hide);
+      else hide();
+    }
+  };
+})();
+</script>
+<!-- GAME-LOADING-BOOT:END -->
+</body></html>
